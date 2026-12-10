@@ -102,4 +102,34 @@ describe('UserSelectFilter (table filter)', function () {
             ->assertCanSeeTableRecords([$postByAlice])
             ->assertCanNotSeeTableRecords([$postByBob]);
     });
+
+    it('shows the selected user\'s name in the filter indicator, without markup', function () {
+        $component = Livewire::test(PostsFilterTable::class)
+            ->filterTable('author_id', $this->alice->id);
+
+        $labels = collect($component->instance()->getTable()->getFilter('author_id')->getIndicators())
+            ->map(fn ($indicator) => (string) $indicator->getLabel())
+            ->all();
+
+        expect($labels)->toBe(['Author id: Alice']);
+    });
+
+    it('keeps special characters in the name as text in the filter indicator', function () {
+        $user = User::create(['name' => 'Tom & Jerry <QA>', 'email' => 'tj@example.test']);
+
+        $component = Livewire::test(PostsFilterTable::class)
+            ->filterTable('author_id', $user->id);
+
+        $labels = collect($component->instance()->getTable()->getFilter('author_id')->getIndicators())
+            ->map(fn ($indicator) => (string) $indicator->getLabel())
+            ->all();
+
+        expect($labels)->toBe(['Author id: Tom & Jerry <QA>']);
+    });
+
+    it('shows no indicator when no user is selected', function () {
+        $component = Livewire::test(PostsFilterTable::class);
+
+        expect($component->instance()->getTable()->getFilter('author_id')->getIndicators())->toBe([]);
+    });
 });
